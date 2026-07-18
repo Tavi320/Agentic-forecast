@@ -1,0 +1,131 @@
+idx,model_name,answer,ground_truth,prompt,full_answer,mse,mae,tools,reflection
+0,SeasonalNaive,"{""0"": 50.000933, ""1"": 52.176865, ""2"": 54.211798, ""3"": 55.974731, ""4"": 57.350664, ""5"": 58.254596}","{""2026-01-02 00:00:00"": 52.284, ""2026-01-02 01:00:00"": 54.43, ""2026-01-02 02:00:00"": 56.432, ""2026-01-02 03:00:00"": 58.16, ""2026-01-02 04:00:00"": 59.5, ""2026-01-02 05:00:00"": 60.366}","## Task
+Predict the next 6 time points based on the historical time series of 24 time points.
+Timestamps increment by 1 hour.
+## Output Format Requirements
+**CRITICAL:**
+1. You MUST predict EXACTLY 6 time points (no more, no less)
+2. Output format: JSON object with exactly 6 key-value pairs
+3. Each key: timestamp string, each value: float number
+4. Timestamps continue from the last input timestamp with the same increment as the input
+5. Place your thinking in `<think></think>` tags
+6. Place your prediction in `<answer></answer>` tags
+## Input Data
+### Historical Time Series:
+```json
+{""2026-01-01 00:00:00"": 50.0, ""2026-01-01 01:00:00"": 52.175, ""2026-01-01 02:00:00"": 54.209, ""2026-01-01 03:00:00"": 55.971, ""2026-01-01 04:00:00"": 57.346, ""2026-01-01 05:00:00"": 58.249, ""2026-01-01 06:00:00"": 58.625, ""2026-01-01 07:00:00"": 58.455, ""2026-01-01 08:00:00"": 57.758, ""2026-01-01 09:00:00"": 56.587, ""2026-01-01 10:00:00"": 55.031, ""2026-01-01 11:00:00"": 53.2, ""2026-01-01 12:00:00"": 51.228, ""2026-01-01 13:00:00"": 49.254, ""2026-01-01 14:00:00"": 47.42, ""2026-01-01 15:00:00"": 45.857, ""2026-01-01 16:00:00"": 44.678, ""2026-01-01 17:00:00"": 43.97, ""2026-01-01 18:00:00"": 43.787, ""2026-01-01 19:00:00"": 44.147, ""2026-01-01 20:00:00"": 45.032, ""2026-01-01 21:00:00"": 46.387, ""2026-01-01 22:00:00"": 48.126, ""2026-01-01 23:00:00"": 50.135}
+```
+## Tool Results (called tools only; ordered: mandatory tools first, then optional tools)
+### model_auxiliary_tool
+- Description: Base prediction tool: generates reference_prediction as the primary ensemble forecast baseline.
+
+```json
+{
+  ""reference_prediction"": [
+    50.0,
+    52.175,
+    54.209,
+    55.971,
+    57.346,
+    58.249
+  ]
+}
+```
+
+### exogenous_analysis_tool
+- Description: Analyzes correlations between exogenous variables and the target variable.
+
+```json
+{
+  ""available"": false,
+  ""top_correlated"": []
+}
+```
+
+### statistical_analysis_tool
+- Description: Calculates mean, std, min, max, and range for validating prediction boundaries.
+
+```json
+{
+  ""mean"": 51.151125,
+  ""std"": 5.15592,
+  ""min"": 43.787,
+  ""max"": 58.625,
+  ""range"": 14.838
+}
+```
+
+### trend_analysis_tool
+- Description: Analyzes trend direction and trend strength.
+
+```json
+{
+  ""slope"": -0.537452,
+  ""trend_direction"": ""decreasing"",
+  ""trend_strength"": 0.036221
+}
+```
+
+### changepoint_trend_tool
+- Description: Detects structural breaks, momentum, and recent trend changes.
+
+```json
+{
+  ""changepoint_count"": 0,
+  ""changepoint_score"": 0.421845,
+  ""slope_max"": 2.175,
+  ""slope_min"": -1.974,
+  ""slope_second_diff_max"": 0.543,
+  ""recent_momentum"": 1.2696
+}
+```
+## Instructions
+**CRITICAL: How to use tool results (MUST FOLLOW):**
+1. **Base Prediction (model_auxiliary_tool) - PRIMARY FOUNDATION:**
+   - The reference_prediction from model_auxiliary_tool is your PRIMARY baseline and MUST be used as the foundation.
+   - This reference_prediction already contains the correct temporal patterns and volatility from similar historical cases.
+   - DO NOT ignore or significantly deviate from reference_prediction. Your final prediction should closely follow its pattern and volatility.
+   - If reference_prediction shows fluctuations, your prediction MUST also show similar fluctuations.
+2. **Key Refinement (exogenous_analysis_tool / original exogenous_analysis):**
+   - Apply any provided auxiliary-signal analysis to refine the base prediction.
+   - Use the future-window auxiliary values only when they are available and relevant to the domain.
+3. **Auxiliary Analysis (statistical_analysis_tool, trend_analysis_tool):**
+   - These tools are for understanding data characteristics ONLY, NOT for direct prediction.
+   - **CRITICAL WARNING**: Do NOT simply extrapolate based on trend_direction (e.g., 'increasing').
+   - Time series often have fluctuations even when the overall trend is increasing or decreasing.
+   - The reference_prediction already captures the correct pattern - use it as your primary guide.
+4. **Advanced Feature Tools (LLM Correction Framework) - META-REASONING:**
+   If any of the following tools are called, use their outputs for intelligent prediction correction:
+   - **basic_statistics_tool**: Check `_llm_hints` for correction guidance.
+     * If median differs significantly from model prediction mean, apply BIAS CORRECTION (shift prediction curve).
+     * If mad is high, EXPAND confidence interval / uncertainty bounds.
+     * If acf_s is high but reference_prediction is flat, INJECT periodic fluctuations.
+     * If spec_entropy is high (noisy signal), use CONSERVATIVE strategy (e.g., moving average).
+   - **changepoint_trend_tool**: This is the CORE correction tool for fixing model lag.
+     * If changepoint_score is high, TRUNCATE memory - ignore pre-changepoint history, extrapolate from post-changepoint trend only.
+     * If slope_max is high in uptrend, BOOST prediction values with linear compensation.
+     * If slope_second_diff_max turns negative (decelerating), PREDICT REVERSAL early - lower the prediction curve.
+     * If monotone_duration is extremely long, consider MEAN REVERSION.
+     * If flatline_ratio is high, mark prediction as INVALID or output constant value.
+   - **autoregressive_residual_tool / original ar_residual_tool**: Use for residual-based correction.
+     * If residual_mean != 0, ADD residual mean back to prediction.
+     * If residual_acf1 is high, apply NONLINEAR correction using your reasoning.
+   - **cross_channel_tool**: Use for multi-variate correction.
+     * If lead_lag_shift_mean shows auxiliary variable leads by N steps, FORCE current variable to follow in next N steps.
+     * If co_anom_ratio is high (macro event detected), apply GLOBAL directional adjustment.
+   - **data_quality_tool**: This is the MOST IMPORTANT warning signal.
+     * If quality_dropout_ratio is high, EXPAND confidence interval significantly.
+     * If quality_saturation_ratio is high, CLIP predictions to historical saturation bounds.
+   - **event_summary_tool**: Use for semantic constraint.
+     * Check dominant_pattern_name and apply corresponding constraint:
+       - 'rise': maintain upward trend
+       - 'fall': maintain downward trend
+       - 'flat': keep prediction oscillating around mean
+       - 'oscillation': suppress unidirectional trends
+   - **comprehensive_feature_tool**: Contains ALL features. Check `_llm_comprehensive_hints` for guidance.
+**IMPORTANT REMINDERS:**
+- Your prediction MUST maintain similar volatility and fluctuation patterns as the reference_prediction.
+- Do NOT create a monotonically increasing or decreasing sequence unless the reference_prediction shows such a pattern.
+- If you use tool information, include it under `<tool_think></tool_think>` within `<think></think>`.
+- Output ONLY one `<answer></answer>` JSON with exactly 6 points.","<think>Deterministic CastFlow fallback.</think>
+<answer>{""0"": 50.000933, ""1"": 52.176865, ""2"": 54.211798, ""3"": 55.974731, ""4"": 57.350664, ""5"": 58.254596}</answer>",4.845230311665161,2.2004021666666653,"[""model_auxiliary_tool"", ""exogenous_analysis_tool"", ""statistical_analysis_tool"", ""trend_analysis_tool"", ""changepoint_trend_tool""]",PASS
