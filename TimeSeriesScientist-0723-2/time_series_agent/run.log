@@ -1,0 +1,65 @@
+============================================================
+TimeSeriesSciensist
+============================================================
+Initializing Time Series Agent Graph...
+INFO:agents.preprocess_agent:PreprocessAgent initialized
+Running the time series agent workflow...
+Configuration: 1 slices, 96 horizon steps
+============================================================
+Start loading data...
+INFO:utils.data_utils:Successfully loaded CSV file: ../dataset/ETT-small/ETTh1.csv
+INFO:utils.data_utils:Successfully converted to time series format with 17420 data points
+INFO:utils.data_utils:Created 1 agent slices
+Processing 1 slices with 3s delay between slices...
+============================================================
+Processing slice 1/1 (ID: 0)...
+INFO:agents.preprocess_agent:Starting data preprocessing...
+INFO:agents.preprocess_agent:Input data index range: 2016-07-01 00:00:00 to 2016-07-22 07:00:00
+INFO:agents.preprocess_agent:Validating data...
+INFO:agents.preprocess_agent:Data validation passed
+INFO:agents.preprocess_agent:Analyzing data quality for preprocessing strategies...
+INFO:httpx:HTTP Request: POST https://rawchat.cn/codex/chat/completions "HTTP/1.1 502 Bad Gateway"
+INFO:openai._base_client:Retrying request to /chat/completions in 60.000000 seconds
+INFO:httpx:HTTP Request: POST https://rawchat.cn/codex/chat/completions "HTTP/1.1 502 Bad Gateway"
+INFO:openai._base_client:Retrying request to /chat/completions in 60.000000 seconds
+INFO:httpx:HTTP Request: POST https://rawchat.cn/codex/chat/completions "HTTP/1.1 404 Not Found"
+ERROR:agents.preprocess_agent:Error in LLM data quality analysis: Not Found
+INFO:agents.preprocess_agent:Generating fallback data quality analysis...
+INFO:agents.preprocess_agent:LLM recommended missing value strategy: none
+INFO:agents.preprocess_agent:LLM recommended outlier detect strategy: iqr
+INFO:agents.preprocess_agent:LLM recommended outlier handle strategy: none
+INFO:agents.preprocess_agent:Cleaning data with strategy: none
+INFO:utils.data_utils:No missing values found
+INFO:agents.preprocess_agent:All missing values handled successfully
+INFO:agents.preprocess_agent:Detecting outliers...
+INFO:utils.data_utils:Detected 11 outliers using iqr method (window_size=24)
+INFO:agents.preprocess_agent:Found outliers: {'value': [Timestamp('2016-07-06 09:00:00'), Timestamp('2016-07-06 18:00:00'), Timestamp('2016-07-10 07:00:00'), Timestamp('2016-07-12 15:00:00'), Timestamp('2016-07-12 17:00:00'), Timestamp('2016-07-13 11:00:00'), Timestamp('2016-07-14 18:00:00'), Timestamp('2016-07-15 19:00:00'), Timestamp('2016-07-19 11:00:00'), Timestamp('2016-07-19 12:00:00'), Timestamp('2016-07-21 08:00:00')]}
+INFO:agents.preprocess_agent:Handling outliers with strategy: none
+ERROR:agents.preprocess_agent:Data preprocessing failed: Unknown outlier handling strategy: none
+Traceback (most recent call last):
+  File "/data/LvHaochen/Leizhichen/TimeSeriesScientist/time_series_agent/main.py", line 52, in <module>
+    results = graph.run()
+              ^^^^^^^^^^^
+  File "/data/LvHaochen/Leizhichen/TimeSeriesScientist/time_series_agent/graph/agent_graph.py", line 214, in run
+    final_state = self.graph.invoke(state)
+                  ^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/LvHaochen/miniconda3/lib/python3.12/site-packages/langgraph/pregel/__init__.py", line 2719, in invoke
+    for chunk in self.stream(
+  File "/data/LvHaochen/miniconda3/lib/python3.12/site-packages/langgraph/pregel/__init__.py", line 2436, in stream
+    for _ in runner.tick(
+  File "/data/LvHaochen/Leizhichen/TimeSeriesScientist/time_series_agent/graph/agent_graph.py", line 52, in _preprocess_node
+    result = self.preprocess_agent.run(state["validation_data"])
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/LvHaochen/Leizhichen/TimeSeriesScientist/time_series_agent/agents/preprocess_agent.py", line 193, in run
+    return self.process(data, output_dir)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/LvHaochen/Leizhichen/TimeSeriesScientist/time_series_agent/agents/preprocess_agent.py", line 152, in process
+    cleaned_data = self._handle_outliers(cleaned_data, outlier_info, outlier_handle_strategy)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/LvHaochen/Leizhichen/TimeSeriesScientist/time_series_agent/agents/preprocess_agent.py", line 252, in _handle_outliers
+    cleaned_data = preprocessor.handle_outliers(
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/data/LvHaochen/Leizhichen/TimeSeriesScientist/time_series_agent/utils/data_utils.py", line 262, in handle_outliers
+    raise ValueError(f"Unknown outlier handling strategy: {strategy}")
+ValueError: Unknown outlier handling strategy: none
+During task with name 'preprocess' and id '0fe18a83-be3d-5e99-c293-477b740d8c07'
